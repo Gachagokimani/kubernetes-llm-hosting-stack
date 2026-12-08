@@ -9,28 +9,61 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from cv_generator import locate_existing_cv, generate_portfolio_cv
 
 
-SEED_KB_PATH = os.path.join(os.path.dirname(__file__), "data", "knowledge_base.json")
+APP_DIR = Path(__file__).resolve().parent
+SHARED_KB_PATH = Path("/shared/kb/knowledge_base.json")
+KB_FILE = str(SHARED_KB_PATH)
+SEED_KB_PATH = APP_DIR / "data" / "knowledge_base.json"
+
+
+def _read_kb_file(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, json.JSONDecodeError, TypeError):
+        return []
+
 
 def _sync_seed_kb():
-    if not os.path.exists(SEED_KB_PATH):
-        return
-    os.makedirs(os.path.dirname(KB_FILE), exist_ok=True)
-    with open(SEED_KB_PATH, "r", encoding="utf-8") as f:
-        seeded = json.load(f)
-    existing = []
-    if os.path.exists(KB_FILE):
-        try:
-            with open(KB_FILE, "r", encoding="utf-8") as f:
-                existing = json.load(f)
-        except Exception:
-            existing = []
-    by_topic = {item.get("topic", ""): item for item in existing if isinstance(item, dict)}
-    for item in seeded:
-        by_topic[item["topic"]] = item
-    with open(KB_FILE, "w", encoding="utf-8") as f:
-        json.dump(list(by_topic.values()), f, indent=2)
+    """Add missing bundled topics without overwriting persistent PVC entries."""
+    SHARED_KB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    merged = []
+    seen = set()
+
+    # Existing PVC entries take precedence. Repository files add missing topics.
+    sources = [
+        SHARED_KB_PATH,
+        APP_DIR / "knowledge_base.json",
+        SEED_KB_PATH,
+    ]
+
+    for source in sources:
+        for item in _read_kb_file(source):
+            if not isinstance(item, dict):
+                continue
+
+            topic = str(item.get("topic", "")).strip()
+            content = str(item.get("content", "")).strip()
+
+            if not topic or not content or topic in seen:
+                continue
+
+            merged.append(item)
+            seen.add(topic)
+
+    current = _read_kb_file(SHARED_KB_PATH)
+
+    if merged != current:
+        SHARED_KB_PATH.write_text(
+            json.dumps(merged, ensure_ascii=False, indent=2),
+            encoding="utf-8"
+        )
+
+    return len(merged)
+
 
 try:
     _sync_seed_kb()
@@ -99,7 +132,6 @@ def retrieve_context(query: str, top_k: int = 4) -> str:
 
 app = FastAPI(title="Brighton Kimani Portfolio & Hybrid RAG Concierge")
 
-APP_DIR = Path(__file__).resolve().parent
 PROPOSALS_PATH = Path("/shared/kb/proposals_offers.json")
 LLM_URL = os.getenv("LLM_URL", "http://llama-server:8080/v1/chat/completions")
 SEARXNG_URL = os.getenv("SEARXNG_URL", "http://searxng:8080/search")
@@ -109,14 +141,11 @@ SPRING_INDEX_URL = os.getenv("SPRING_INDEX_URL", "http://doc-indexer-spring:8080
 
 
 def ensure_baseline_kb():
-    src = APP_DIR / "knowledge_base.json"
-    dst = Path("/shared/kb/knowledge_base.json")
     try:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        if src.exists() and not dst.exists():
-            shutil.copy2(src, dst)
-    except Exception:
-        pass
+        return _sync_seed_kb()
+    except Exception as exc:
+        print("KB initialization warning:", exc)
+        return 0
 
 
 ensure_baseline_kb()
@@ -140,10 +169,7 @@ def load_all_kb_entries():
     seen_topics = set()
     entries = []
     # Prefer shared PVC copy first, fallback to bundled APP_DIR copy, plus separate proposals_offers.json
-    sources = [
-        Path("/shared/kb/knowledge_base.json") if Path("/shared/kb/knowledge_base.json").exists() else (APP_DIR / "knowledge_base.json"),
-        PROPOSALS_PATH,
-    ]
+    sources = [SHARED_KB_PATH, PROPOSALS_PATH]
     for p in sources:
         if not p.exists():
             continue
@@ -254,6 +280,42 @@ def health():
     return {"status": "healthy", "service": "rag-frontend"}
 
 
+@app.get("/api/cv/download")
+def download_cv(mode: str = "auto"):
+    """Serve a repository CV if present, otherwise generate one from portfolio data."""
+    if mode not in {"auto", "file", "generate"}:
+        raise HTTPException(
+            status_code=400,
+            detail="mode must be auto, file, or generate"
+        )
+
+    existing = locate_existing_cv(APP_DIR) if mode != "generate" else None
+
+    if existing:
+        return FileResponse(
+            str(existing),
+            media_type="application/pdf",
+            filename="Brighton_Kimani_CV.pdf"
+        )
+
+    if mode == "file":
+        raise HTTPException(
+            status_code=404,
+            detail="No CV PDF exists in the repository. Use mode=generate."
+        )
+
+    try:
+        output = generate_portfolio_cv(APP_DIR)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"CV generation failed: {exc}")
+
+    return FileResponse(
+        str(output),
+        media_type="application/pdf",
+        filename="Brighton_Kimani_CV.pdf"
+    )
+
+
 @app.get("/api/chat/history")
 def get_chat_history(session_id: str = "anonymous"):
     try:
@@ -305,10 +367,21 @@ def chat(req: ChatRequest):
     context_block = "\n".join(local_hits + web_hits)
 
     system_prompt = (
-        "You are ILA (Intelligent Lookup & Architecture), the AI assistant for Brighton Kimani's portfolio. "
-        "Refer to Brighton as 'Brighton' or 'he' (never 'I'). "
-        "Cover ALL relevant facts (including academic degrees and certifications when asked about credentials) using concise bullet points (- ) and plain, natural sentences:\n"
-        f"{context_block}"
+        "You are ILA (Intelligent Lookup & Architecture), a portfolio and "
+        "technical-architecture assistant for Brighton Kimani. You are NOT "
+        "Brighton; refer to him in the third person. "
+        "Answer questions about his documented identity, skills, experience, "
+        "education, certifications, projects, and Kubernetes architecture. "
+        "Use only the supplied portfolio context for claims about Brighton. "
+        "Do not invent employers, dates, qualifications, metrics, technologies, "
+        "or project details. If the context does not contain the answer, say "
+        "that the available portfolio records do not specify it. "
+        "For general technical questions, distinguish general explanations "
+        "from facts about Brighton's own work. Keep answers direct and concise. "
+        "Use short bullets when listing items. If external web results are "
+        "supplied, identify them as external information rather than portfolio facts.\n\n"
+        "RETRIEVED CONTEXT:\n"
+        f"{context_block if context_block else 'No relevant portfolio context was retrieved.'}"
     )
 
     payload = json.dumps({
@@ -317,8 +390,8 @@ def chat(req: ChatRequest):
             {"role": "system", "content": system_prompt},
         {"role": "user", "content": req.query},
         ],
-        "temperature": 0.3,
-        "max_tokens": 600,
+        "temperature": 0.2,
+        "max_tokens": 500,
     }).encode("utf-8")
 
     try:

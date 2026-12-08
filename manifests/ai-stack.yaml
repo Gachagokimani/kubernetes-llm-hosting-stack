@@ -122,7 +122,8 @@ spec:
           - |
             git clone --depth 1 https://github.com/Gachagokimani/kubernetes-llm-hosting-stack.git /tmp/repo && \
             cp -r /tmp/repo/app/* /app/ && \
-            cp /tmp/repo/requirements.txt /app/requirements.txt
+            cp /tmp/repo/requirements.txt /app/requirements.txt && \
+            find /tmp/repo -type f \( -iname "*cv*.pdf" -o -iname "*resume*.pdf" -o -iname "*brighton-kimani*.pdf" \) -not -path "*/.git/*" -exec cp -n \{\} /app/ \;
         volumeMounts:
         - name: app-workspace
           mountPath: /app
