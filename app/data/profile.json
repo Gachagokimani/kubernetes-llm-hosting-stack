@@ -1,0 +1,133 @@
+{
+  "revision": 1,
+  "name": "Brighton Kimani",
+  "contacts": {
+    "location": "Nairobi, Kenya",
+    "phone": "+254 115 482 990",
+    "email": "gachagokimani@gmail.com",
+    "github": "github.com/Gachagokimani",
+    "linkedin": "linkedin.com/in/brighton-kimani"
+  },
+  "records": [
+    {
+      "id": "identity",
+      "category": "identity",
+      "topic": "Brighton Kimani — Systems, Automation, DevOps & SRE Specialist",
+      "content": "Brighton Kimani is a Systems, Automation, DevOps, and SRE Specialist based in Nairobi, Kenya. He builds resilient self-healing cloud infrastructure, low-footprint LLM serving pipelines, polyglot microservices, and end-to-end automation platforms that turn manual operational bottlenecks into high-velocity systems."
+    },
+    {
+      "id": "skills-ai",
+      "category": "proficiencies",
+      "topic": "Core Competencies: AI, LLMs, RAG Systems & Automation",
+      "content": "Brighton's core AI and automation proficiencies include serving quantized GGUF LLMs with llama.cpp and Ollama Modelfiles, architecting hybrid RAG systems with SearXNG meta-search, building PyTorch chat interfaces and AIOps/AI-as-a-Service pipelines, and automating enterprise workflows and QA with UiPath, n8n, and Playwright."
+    },
+    {
+      "id": "skills-cloud",
+      "category": "proficiencies",
+      "topic": "Core Competencies: DevOps, Cloud, SRE & Polyglot Microservices",
+      "content": "Brighton's cloud and backend proficiencies include Kubernetes, Helm charts, OpenShift, AWS, Terraform infrastructure-as-code, GitOps (FluxCD and GitLab), Jenkins CI/CD, NetworkPolicy, RBAC, and DevSecOps security gates. He develops polyglot microservices and web applications in Python (FastAPI), .NET 8 Minimal APIs, Java (Spring Boot), and TypeScript/JavaScript."
+    },
+    {
+      "id": "glimpse",
+      "category": "experience",
+      "topic": "Glimpse Travel & Tours — Part-Time Software Automation Engineer (Nov 2026 – Present)",
+      "content": "At Glimpse Travel & Tours (Nov 2026 – Present), Brighton Kimani architects multi-tenant platform workflows bridging tourism service providers and travelers with custom vendor branding interfaces, and engineers automated integration pipelines for a unified product catalogue supporting dynamic search and provider matching."
+    },
+    {
+      "id": "safaricom",
+      "category": "experience",
+      "topic": "Safaricom PLC — AI & Automations Engineer (Oct 2025 – Oct 2026)",
+      "content": "At Safaricom PLC (Oct 2025 – Oct 2026), Brighton built a full-stack microservice automating ITSM, employee onboarding, and waste management using UiPath, n8n, Playwright, and PyTorch chat interfaces—reducing execution times from days to minutes. He delivered resilient AIOps and AI-as-a-Service products across OpenShift, AWS, Jenkins CI/CD, and GitOps (FluxCD, GitLab), hardened delivery pipelines against security gaps, and mentored Technovation STEM teams."
+    },
+    {
+      "id": "bill-motors",
+      "category": "experience",
+      "topic": "Bill Motors — Automation Engineer (Jan 2024 – Oct 2025)",
+      "content": "At Bill Motors (Jan 2024 – Oct 2025), Brighton engineered self-service cloud infrastructure with Terraform to eliminate manual deployments, built automated self-healing incident remediation systems, and embedded DevSecOps security gates across CI/CD pipelines."
+    },
+    {
+      "id": "degree",
+      "category": "education",
+      "topic": "BSc in Information Technology — Kirinyaga University & Professional Referees",
+      "content": "Brighton Kimani earned a BSc in Information Technology from Kirinyaga University (Sep 2021 – Oct 2025), focusing on algorithms, operating systems, concurrency, AI/ML models, and full-stack engineering, with a final thesis on a blockchain-powered mobile digitized insurance claims system. He is also pursuing the ISTQB Foundation certification. Professional referees include Gilbert Andanje (SRE, Safaricom PLC), Joyce Wachira (Director, Bill Motors), and Winrose Muthee (Founder, Journey Palette)."
+    },
+    {
+      "id": "python-cert",
+      "category": "certifications",
+      "topic": "Python Development (Skillsoft)",
+      "content": "Brighton Kimani earned a Skillsoft certification in Python Development: Defining, Configuring, & Invoking Functions (Dec 2025), demonstrating practical competency in writing, configuring, and invoking Python functions. Verified on LinkedIn: https://www.linkedin.com/in/brighton-kimani/details/certifications/ Credential ID 17908659."
+    },
+    {
+      "id": "ai-framework-cert",
+      "category": "certifications",
+      "topic": "AI Frameworks, Agentic AI & AI Developer Role (Skillsoft)",
+      "content": "Brighton completed Skillsoft's AI Framework Overview courses on Development Frameworks and the AI Developer Role (Dec 2025), plus Inside Agentic AI: Popular Frameworks, showing grounding in AI development frameworks and agentic AI tooling. Verified on LinkedIn: https://www.linkedin.com/in/brighton-kimani/details/certifications/ Credential IDs 17901305 and 17866307."
+    },
+    {
+      "id": "ai-practitioner-cert",
+      "category": "certifications",
+      "topic": "AI Practitioner Practice (Skillsoft)",
+      "content": "Brighton holds The AI Practitioner: Role & Responsibilities and Optimizing AI Solutions credentials (Nov 2025), covering the AI practitioner's remit and the optimization of AI solutions, with associated exposure to Robotic Process Automation and DevOps. Verified on LinkedIn: https://www.linkedin.com/in/brighton-kimani/details/certifications/"
+    },
+    {
+      "id": "aws-modules",
+      "category": "certifications",
+      "topic": "AWS DevOps Engineering Professional Level (Skillsoft)",
+      "content": "Brighton completed six AWS-aligned Skillsoft modules (Nov–Dec 2025) spanning CI/CD pipelines, Infrastructure as Code, automated testing, artifact management and security, deployment strategies, and Intermediate AWS DevOps & Application Deployment. Verified on LinkedIn: https://www.linkedin.com/in/brighton-kimani/details/certifications/ Credential IDs 17850527, 17843038, 17823891, 17813530 and 17807780."
+    },
+    {
+      "id": "cloud-cert",
+      "category": "certifications",
+      "topic": "Cloud Automation & Orchestration (CompTIA Cloud+ Skillsoft)",
+      "content": "Brighton earned the CompTIA Cloud+ module on Automation and Orchestration Troubleshooting (Dec 2025), reflecting skill in automating and diagnosing cloud workflows. Verified on LinkedIn: https://www.linkedin.com/in/brighton-kimani/details/certifications/"
+    },
+    {
+      "id": "agile-cert",
+      "category": "certifications",
+      "topic": "Agile Delivery (Skillsoft)",
+      "content": "Brighton completed Agile Principles and Methodologies (Nov 2025), establishing a foundation in agile ways of working for software delivery. Verified on LinkedIn: https://www.linkedin.com/in/brighton-kimani/details/certifications/"
+    },
+    {
+      "id": "english-cert",
+      "category": "certifications",
+      "topic": "English Proficiency (EF SET C1 Advanced)",
+      "content": "Brighton holds an EF SET English Certificate with a score of 65/100 (C1 Advanced), issued May 2025, indicating advanced English communication ability. Verified on LinkedIn: https://www.linkedin.com/in/brighton-kimani/details/certifications/"
+    },
+    {
+      "id": "ila-project",
+      "category": "projects",
+      "topic": "kubernetes-llm-hosting-stack",
+      "content": "Brighton's open-source low-memory CPU LLM serving stack with llama.cpp, local retrieval and Kubernetes. https://github.com/Gachagokimani/kubernetes-llm-hosting-stack"
+    },
+    {
+      "id": "rhomes",
+      "category": "projects",
+      "topic": "rhomes",
+      "content": "TypeScript rental listings and tenant-landlord workflows. https://github.com/Gachagokimani/rhomes"
+    },
+    {
+      "id": "cybersmarter",
+      "category": "projects",
+      "topic": "Cybersmarter-business-system",
+      "content": "TypeScript business management, inventory and automation. https://github.com/Gachagokimani/Cybersmarter-business-system"
+    },
+    {
+      "id": "firstlight",
+      "category": "projects",
+      "topic": "firstlight-apartment",
+      "content": "JavaScript residential rental showcase and inquiry application. https://github.com/Gachagokimani/firstlight-apartment"
+    },
+    {
+      "id": "architecture",
+      "category": "architecture",
+      "topic": "ILA architecture",
+      "content": "The lean stack uses FastAPI for the UI and deterministic profile retrieval, a PVC for approved profile data and llama.cpp with Qwen2.5-0.5B-Instruct Q4_K_M for technical questions and draft wording. The original architecture also includes SearXNG, .NET 8 and a Java indexer."
+    },
+    {
+      "id": "security",
+      "category": "security",
+      "topic": "ILA access control",
+      "content": "Owner-approved profile edits require a separate administrator token stored in a Kubernetes Secret. llama.cpp is exposed only inside the cluster."
+    }
+  ]
+}

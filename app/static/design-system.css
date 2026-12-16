@@ -909,3 +909,29 @@ svg.lucide {
   border: 1.5px solid var(--safaricom-emerald) !important;
   box-shadow: 0 28px 70px rgba(0, 0, 0, 0.9) !important;
 }
+
+/* ILA live profile */
+.ila-editor {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+.ila-editor label {
+    display: grid;
+    gap: 5px;
+    color: var(--text-secondary);
+}
+.ila-editor input,
+.ila-editor textarea,
+.ila-editor select {
+    width: 100%;
+    background: #10271f;
+    color: #f1f5f9;
+    border: 1px solid #35594a;
+    padding: 9px;
+    border-radius: 7px;
+}
+#review, .msg {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

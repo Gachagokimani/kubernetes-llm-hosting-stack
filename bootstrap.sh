@@ -33,28 +33,7 @@ cleanup() {
   if [[ -n "$LLAMA_PID" ]]; then kill "$LLAMA_PID" 2>/dev/null || true; fi
 }
 
-run_k8s() {
-  need kubectl "Install kubectl or fix your PATH."
-  kubectl cluster-info >/dev/null 2>&1 || die "Cannot reach a cluster. Check your kubeconfig."
-
-  if $CLEAN; then
-    log "Pruning unused images (--clean)"
-    crictl rmi --prune || log "crictl prune skipped"
-  fi
-
-  log "Applying security, core, .NET 8, and Java indexer manifests to namespace '${NAMESPACE}'"
-  kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
-  kubectl apply -n "$NAMESPACE" -f "${SCRIPT_DIR}/manifests/security/configmap-and-secret.yaml"
-  kubectl apply -n "$NAMESPACE" -f "${SCRIPT_DIR}/manifests/"
-  kubectl apply -n "$NAMESPACE" -f "${SCRIPT_DIR}/services/dotnet-upload/k8s-deployment.yaml"
-  kubectl apply -n "$NAMESPACE" -f "${SCRIPT_DIR}/services/dotnet-rbac/k8s-deployment.yaml"
-  kubectl apply -n "$NAMESPACE" -f "${SCRIPT_DIR}/services/spring-indexer/k8s-deployment.yaml"
-
-  for d in llama-server searxng pdf-ingest-dotnet rbac-sso-dotnet doc-indexer-spring rag-frontend; do
-    kubectl rollout status "deployment/${d}" -n "$NAMESPACE" --timeout=240s
-  done
-  log "Ready. UI on NodePort 30882 (llama API 30880, SearXNG 30881)."
-}
+run_k8s() { exec bash "$SCRIPT_DIR/deploy-ila.sh"; }
 
 run_local() {
   need python3 "Try: sudo apt install python3 python3-venv"

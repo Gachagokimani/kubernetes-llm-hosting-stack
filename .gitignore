@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.ila-data/
+models/
+*.gguf
+.env
