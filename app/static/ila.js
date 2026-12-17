@@ -13,13 +13,8 @@ async function api(url, data, auth = false) {
 
     if (data) {
         opts.method = "POST";
-        opts.headers = {"Content-Type": "application/json"};
+        opts.headers = {"Content-Type":"application/json","X-ILA-Session":ilaSessionId()};
         opts.body = JSON.stringify(data);
-    }
-
-    if (auth) {
-        opts.headers.Authorization =
-            "Bearer " + $("owner-token").value;
     }
 
     const res = await fetch(url, opts);
@@ -42,8 +37,7 @@ function msg(role, text, meta = "") {
     el.className = "msg " +
         (role === "user" ? "user-msg" : "bot-msg");
 
-    el.textContent =
-        (role === "user" ? "You: " : "ILA: ") + text;
+    structuredResponse(el, role, text, meta);
 
     if (meta) {
         const s = document.createElement("div");
@@ -289,7 +283,7 @@ async function action(fn) {
     const ids = [
         "record-choice", "record-id", "record-category",
         "record-topic", "record-content", "draft-instruction",
-        "draft-btn", "preview-btn", "approve-btn", "owner-token"
+        "draft-btn", "preview-btn", "approve-btn"
     ];
 
     ids.forEach(id => $(id).disabled = true);

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ILA | Operations center</title>
+<link rel="stylesheet" href="/static/ops.css">
+<script src="/static/admin.js" defer></script>
+</head>
+<body>
+<main class="ops-shell">
+<header class="ops-head"><div><p class="eyebrow">ILA / OWNER</p><h1>Operations center</h1><p>Engagements, infrastructure and calendar.</p></div><a class="ops-link" href="/">Portfolio</a></header>
+<section id="gate" class="panel gate">
+<h2>Owner sign-in</h2><p>Enter your PIN. ILA emails a one-time code to the configured owner address.</p>
+<form id="pin-form">
+<label for="pin">Owner PIN</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required autocomplete="off">
+<button>Send email code</button>
+</form>
+<form id="otp-form" hidden>
+<label for="otp">Six-digit email code</label><input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+<button>Verify and sign in</button><button type="button" id="reset-code" class="secondary">Start again</button>
+</form>
+<p id="login-status" class="notice" aria-live="polite"></p>
+</section>
+<section id="console" hidden>
+<div class="toolbar"><span id="stream-state" class="status">Connecting…</span><a class="ops-link" href="/#profile-editor">Edit profile</a><button id="logout" class="secondary">Sign out</button></div>
+<div class="kpis">
+<div class="panel kpi"><span>Engagements / 24h</span><strong id="total">—</strong></div>
+<div class="panel kpi"><span>Unique session IDs</span><strong id="sessions">—</strong></div>
+<div class="panel kpi"><span>Average latency</span><strong id="latency">—</strong></div>
+<div class="panel kpi"><span>Ready pods</span><strong id="ready">—</strong></div>
+</div>
+<div class="ops-grid">
+<section class="panel"><h2>Engagements by hour</h2><p class="muted">Last 24 hourly buckets · UTC · metadata only</p><div id="hour-chart" class="bars" role="img" aria-label="Hourly engagement counts"></div><div class="chart-axis"><span>23 hours ago</span><span>Now</span></div></section>
+<section class="panel"><h2>Answer modes</h2><p class="muted">Profile, reference, LLM or degraded</p><div id="mode-chart"></div></section>
+</div>
+<section class="panel"><div class="panel-title"><div><h2>Resource utilization</h2><p id="metrics-status" class="muted">Loading actual metrics…</p></div><button id="refresh-resources" class="secondary">Refresh</button></div><div id="nodes" class="node-grid"></div><p id="workload-summary" class="muted"></p>
+<div class="table-scroll"><table><thead><tr><th>Pod / container</th><th>Node</th><th>State</th><th>CPU usage</th><th>Memory usage</th><th>Request / limit</th><th>Restarts</th></tr></thead><tbody id="pods"></tbody></table></div></section>
+<div class="ops-grid">
+<section class="panel"><h2>Persistent volumes</h2><div id="claims"></div></section>
+<section class="panel"><h2>Calendar integration</h2><p id="calendar-status" class="muted">Loading…</p><button id="connect">Link Google Calendar</button><p class="muted">Outlook is the required second provider; not enabled yet.</p></section>
+</div>
+<section class="panel"><div class="panel-title"><div><h2>Live ILA event feed</h2><p class="muted">Redacted request metadata, not raw visitors' chats or a shell.</p></div><span class="status" id="event-retention">30-day retention</span></div><pre id="feed" class="terminal" aria-live="off"></pre></section>
+</section>
+</main>
+</body>
+</html>

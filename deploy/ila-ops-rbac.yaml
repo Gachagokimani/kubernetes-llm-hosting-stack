@@ -1,0 +1,60 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ila-ops-reader
+  namespace: ai-stack
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ila-ops-reader
+  namespace: ai-stack
+rules:
+- apiGroups: [""]
+  resources: ["pods","services","persistentvolumeclaims"]
+  verbs: ["get","list"]
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  verbs: ["get","list"]
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods"]
+  verbs: ["get","list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ila-ops-reader
+  namespace: ai-stack
+subjects:
+- kind: ServiceAccount
+  name: ila-ops-reader
+  namespace: ai-stack
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ila-ops-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ila-ops-node-reader
+rules:
+- apiGroups: [""]
+  resources: ["nodes"]
+  verbs: ["get","list"]
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["nodes"]
+  verbs: ["get","list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ila-ops-node-reader
+subjects:
+- kind: ServiceAccount
+  name: ila-ops-reader
+  namespace: ai-stack
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ila-ops-node-reader

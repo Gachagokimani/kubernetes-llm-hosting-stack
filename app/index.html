@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="/static/design-system.css" />
 
 <script defer src="/static/ila.js"></script>
+<link rel="stylesheet" href="/static/milestone.css">
+<script defer src="/static/milestone.js"></script>
 </head>
 <body>
   <div class="bg-orb orb-jungle"></div>
@@ -86,6 +88,30 @@
     </header>
 
 
+<div class="booking-actions"><button type="button" class="btn-primary" id="ila-book-trigger">Book a session</button> <a href="/admin" class="btn-secondary ila-admin-link">Owner operations</a></div>
+    <section id="book-session" class="card">
+      <h2 class="section-title">Book a session with Brighton</h2>
+      <p>Live calendar availability. Occupied times cannot be selected; free future dates are offered below.</p>
+      <p class="booking-privacy">Only free/busy status is shown. Your name and email are sent to Google Calendar to create the invitation. ILA records pseudonymous chat performance metadata, not conversation text.</p>
+      <div class="booking-grid">
+        <div>
+          <label for="booking-date">Date (Nairobi time)</label>
+          <input type="date" id="booking-date">
+          <button type="button" class="btn-secondary" id="calendar-load">Check calendar</button>
+          <div id="slots" aria-label="Times and availability"></div>
+          <h3>Future free dates</h3><div id="future-dates"></div>
+        </div>
+        <form id="booking-form">
+          <p id="selected-slot">Select a free future slot.</p>
+          <label for="booking-name">Your name</label><input id="booking-name" required maxlength="100" autocomplete="name">
+          <label for="booking-email">Email for calendar invitation</label><input id="booking-email" required type="email" maxlength="254" autocomplete="email">
+          <p>Confirming creates a calendar event and requests an invitation to this email.</p>
+          <button type="submit" id="reserve" class="btn-primary" disabled>Confirm booking</button>
+          <button type="button" id="cancel-booking" hidden class="btn-secondary">Cancel this session</button>
+        </form>
+      </div>
+      <p id="booking-status" role="status" aria-live="polite">Choose a date to check Google Calendar.</p>
+    </section>
     <section id="projects">
         <h2 class="section-title">Projects</h2>
         <div id="project-records" class="projects-grid"></div>
@@ -108,14 +134,11 @@
 
     <section class="card" id="profile-editor">
         <details>
-            <summary>Owner: review and update profile</summary>
+            <summary>Owner: review and update profile</summary><p><a href="/admin" class="ila-admin-link">Owner sign-in / operations center</a></p>
             <p id="revision-status"></p>
 
-            <div class="ila-editor">
-                <label>Owner token
-                    <input id="owner-token" type="password"
-                           autocomplete="off">
-                </label>
+            <div class="ila-editor" hidden>
+                <p>Profile changes require an authenticated owner session. <a href="/admin" class="ila-admin-link">Open operations center</a></p>
 
                 <label>Record
                     <select id="record-choice"></select>

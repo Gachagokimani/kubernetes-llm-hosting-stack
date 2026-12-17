@@ -5,6 +5,11 @@ import urllib.request
 import logging
 
 from typing import Literal
+import time
+from fastapi import Request
+from ops import owner, router as ops_router, record_engagement
+from booking_proxy import router as booking_router
+from technical_reference import lookup
 
 from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.responses import FileResponse, Response
@@ -23,7 +28,6 @@ URL = (
     or "http://llama-server:8080/v1/chat/completions"
 )
 
-TOKEN = os.getenv("ILA_ADMIN_TOKEN", "")
 
 app = FastAPI(title="ILA")
 
@@ -77,16 +81,6 @@ def llm(system, user, history=None, max_tokens=250):
 
     return answer
 
-def owner(authorization: str = Header(default="")):
-    if len(TOKEN) < 24:
-        raise HTTPException(503, "Owner editing is disabled")
-
-    if not secrets.compare_digest(
-        authorization.encode(),
-        ("Bearer " + TOKEN).encode()
-    ):
-        raise HTTPException(401, "Invalid owner token")
-
 class Turn(BaseModel):
     role: Literal["user", "assistant"]
     text: str = Field(max_length=3000)
@@ -139,7 +133,8 @@ def cv():
     )
 
 @app.post("/api/chat")
-def chat(req: Chat):
+def chat(req: Chat, request: Request):
+    started=time.monotonic()
     p = profile()
     q = req.query.strip()
 
@@ -170,6 +165,13 @@ def chat(req: Chat):
 
     mode = "profile"
 
+    reference_source = None
+    if answer is None:
+        reference = lookup(q)
+        if reference:
+            answer, reference_source = reference
+            mode = "reference"
+
     if answer is None:
         try:
             answer = llm(
@@ -193,16 +195,15 @@ def chat(req: Chat):
 
             mode = "degraded"
 
-    return dict(
-        answer=answer,
-        mode=mode,
-        profile_revision=p["revision"],
-        local_sources=[
-            r["topic"] for r in p["records"]
-            if r["id"] in ids
-        ],
-        web_sources=[]
+    source_topics = [r["topic"] for r in p["records"] if r["id"] in ids]
+    if reference_source:
+        source_topics.append(reference_source)
+    record_engagement(
+        request, mode, p["revision"], source_topics,
+        (time.monotonic()-started)*1000
     )
+    return dict(answer=answer,mode=mode,profile_revision=p["revision"],
+                local_sources=source_topics,web_sources=[])
 
 @app.post(
     "/api/profile/propose",
@@ -258,3 +259,15 @@ def save(req: Edit):
         )
     except Conflict as e:
         raise HTTPException(409, str(e))
+
+# ILA_MILESTONE_2
+app.include_router(ops_router)
+app.include_router(booking_router)
+
+@app.middleware("http")
+async def private_responses(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(("/api/admin", "/api/booking", "/admin")):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+    return response
