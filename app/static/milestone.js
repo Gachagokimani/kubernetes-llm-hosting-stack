@@ -135,3 +135,64 @@ window.addEventListener("pageshow", async () => {
         editor.hidden = true;
     }
 });
+
+
+/* ILA_TRANSCRIPT_ACTION */
+document.addEventListener("DOMContentLoaded", () => {
+    const anchor = document.getElementById("clear-chat");
+    if (!anchor || document.getElementById("download-chat-pdf")) return;
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "download-chat-pdf";
+    button.className = "expand-btn";
+    button.textContent = "Download chat PDF";
+    anchor.after(button);
+
+    button.onclick = async () => {
+        let messages = [];
+        const chat = document.getElementById("chat");
+
+        if (typeof history !== "undefined" && Array.isArray(history)) {
+            messages = history;
+        } else if (chat) {
+            messages = Array.from(chat.children).map(el => ({
+                role: /^You:/i.test(el.textContent.trim()) ? "user" : "assistant",
+                text: el.textContent.trim()
+            }));
+        }
+
+        messages = messages.filter(m =>
+            ["user","assistant"].includes(m.role) && m.text
+        ).slice(-20).map(m => ({
+            role:m.role,text:String(m.text).slice(0,8000)
+        }));
+
+        if (!messages.length) return;
+
+        button.disabled = true;
+        button.textContent = "Preparing PDF...";
+
+        try {
+            const response = await fetch("/api/transcript/pdf", {
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({messages})
+            });
+
+            if (!response.ok) throw Error("PDF generation failed");
+
+            const url = URL.createObjectURL(await response.blob());
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "ILA-transcript.pdf";
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url),1000);
+            button.textContent = "Download chat PDF";
+        } catch {
+            button.textContent = "Retry PDF download";
+        } finally {
+            button.disabled = false;
+        }
+    };
+});

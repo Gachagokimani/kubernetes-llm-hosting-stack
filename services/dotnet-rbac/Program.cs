@@ -6,6 +6,26 @@ using System.Text.Json;
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
+// ILA_INTERNAL_GUARD
+var ilaInternalKey = Environment.GetEnvironmentVariable("ILA_INTERNAL_KEY") ?? "";
+
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path != "/health" && (
+        ilaInternalKey.Length < 24 ||
+        !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(ilaInternalKey),
+            Encoding.UTF8.GetBytes(ctx.Request.Headers["X-ILA-Internal-Key"].ToString())
+        )))
+    {
+        ctx.Response.StatusCode = 401;
+        return;
+    }
+
+    await next(ctx);
+});
+
+
 var clientId = Environment.GetEnvironmentVariable("OAUTH_CLIENT_ID") ?? "";
 var clientSecret = Environment.GetEnvironmentVariable("OAUTH_CLIENT_SECRET") ?? "";
 var authUrl = Environment.GetEnvironmentVariable("OAUTH_AUTH_URL") ?? "https://github.com/login/oauth/authorize";

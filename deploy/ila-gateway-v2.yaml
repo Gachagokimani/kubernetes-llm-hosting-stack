@@ -36,6 +36,7 @@ spec:
         - {name: ILA_NAMESPACE, value: ai-stack}
         - {name: LLM_URL, value: "http://llama-server:8080/v1/chat/completions"}
         - {name: ILA_BOOKING_URL, value: "http://ila-booking-dotnet:8080"}
+        - {name: SEARXNG_URL, value: "http://searxng:8080/search"}
         envFrom:
         - secretRef: {name: ila-ops-secrets}
         - secretRef: {name: ila-internal}

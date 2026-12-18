@@ -271,3 +271,7 @@ async def private_responses(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "no-referrer"
     return response
+
+# ILA_LEGACY_SERVICES
+from legacy_services import router as legacy_router
+app.include_router(legacy_router)

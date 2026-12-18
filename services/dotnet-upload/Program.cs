@@ -6,6 +6,26 @@ using Npgsql;
 var builder = WebApplication.CreateBuilder(args);
 var app = builder.Build();
 
+// ILA_INTERNAL_GUARD
+var ilaInternalKey = Environment.GetEnvironmentVariable("ILA_INTERNAL_KEY") ?? "";
+
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path != "/health" && (
+        ilaInternalKey.Length < 24 ||
+        !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(ilaInternalKey),
+            Encoding.UTF8.GetBytes(ctx.Request.Headers["X-ILA-Internal-Key"].ToString())
+        )))
+    {
+        ctx.Response.StatusCode = 401;
+        return;
+    }
+
+    await next(ctx);
+});
+
+
 var uploadDir = Environment.GetEnvironmentVariable("UPLOAD_DIR") ?? "/shared/uploads";
 var chatDir = Environment.GetEnvironmentVariable("CHAT_DIR") ?? "/shared/chats";
 var inquiryFile = Path.Combine(chatDir, "_inquiries.json");
@@ -354,6 +374,21 @@ app.MapGet("/api/analytics", async () =>
         catch { }
     }
     return Results.Ok(new { mode = "pvc-only", uniqueSessions = pvcSessions, uploadedProposals = pvcProposals });
+});
+
+
+app.MapPost("/api/transcript/pdf", (TranscriptRequest req) =>
+{
+    if (req.Messages is null || req.Messages.Length < 1 || req.Messages.Length > 20 ||
+        req.Messages.Any(m => m.Role is not ("user" or "assistant") ||
+                              string.IsNullOrWhiteSpace(m.Text) || m.Text.Length > 8000))
+        return Results.BadRequest(new { error = "Invalid transcript" });
+
+    return Results.File(
+        TranscriptPdf.Render(req.Messages),
+        "application/pdf",
+        "ILA-transcript.pdf"
+    );
 });
 
 app.Run("http://0.0.0.0:8080");

@@ -12,7 +12,13 @@ public class IndexerApplication {
         String propFile = System.getenv().getOrDefault("PROPOSALS_FILE", "/shared/kb/proposals_offers.json");
         HttpServer srv = HttpServer.create(new InetSocketAddress(8080), 0);
         srv.createContext("/health", ex -> send(ex, "{\"status\":\"healthy\"}"));
-        srv.createContext("/api/index/sync", ex -> send(ex, sync(upDir, propFile)));
+        srv.createContext("/api/index/sync", ex -> {
+            try {
+                send(ex, sync(upDir, propFile));
+            } catch (Exception e) {
+                send(ex, "{\"error\":\"" + e.getMessage().replace("\"", "'") + "\"}");
+            }
+        });
         srv.start();
         System.out.println("Offers & Proposals Indexer ready on 8080");
     }

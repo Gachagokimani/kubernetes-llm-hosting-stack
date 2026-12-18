@@ -1,0 +1,1158 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "batch/v1",
+      "kind": "Job",
+      "metadata": {
+        "name": "ila-build-__BUILD__",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "backoffLimit": 0,
+        "activeDeadlineSeconds": 1200,
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "ila-dotnet-builder"
+            }
+          },
+          "spec": {
+            "restartPolicy": "Never",
+            "automountServiceAccountToken": false,
+            "tolerations": [
+              {
+                "key": "node-role.kubernetes.io/control-plane",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              },
+              {
+                "key": "node-role.kubernetes.io/master",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              }
+            ],
+            "affinity": {
+              "podAntiAffinity": {
+                "preferredDuringSchedulingIgnoredDuringExecution": [
+                  {
+                    "weight": 100,
+                    "podAffinityTerm": {
+                      "labelSelector": {
+                        "matchLabels": {
+                          "app": "llama-server"
+                        }
+                      },
+                      "topologyKey": "kubernetes.io/hostname"
+                    }
+                  }
+                ]
+              }
+            },
+            "containers": [
+              {
+                "name": "publish",
+                "image": "mcr.microsoft.com/dotnet/sdk:8.0",
+                "command": [
+                  "/bin/sh",
+                  "-ec",
+                  "\nset -eu\n\nout=/shared/.ila-build/__BUILD__\n\ntest ! -f \"$out/.ready\" || exit 0\n\nmkdir -p \"$out\"\n\nfor svc in pdf rbac booking; do\n\n    mkdir -p \"/tmp/build/$svc\"\n\n    cp \"/source/$svc.cs\" \"/tmp/build/$svc/Program.cs\"\n    cp \"/source/$svc.csproj\" \"/tmp/build/$svc/App.csproj\"\n\n    if test \"$svc\" = pdf; then\n        cp /source/TranscriptPdf.cs \"/tmp/build/$svc/\"\n    fi\n\n    dotnet publish \"/tmp/build/$svc/App.csproj\" \\\n        -c Release -o \"$out/$svc\" \\\n        --no-self-contained -m:1 \\\n        -p:RestoreIgnoreFailedSources=true \\\n        --disable-build-servers\n\n    test -f \"$out/$svc/App.dll\"\n\n    echo \"PASS: $svc published\"\ndone\n\ntouch \"$out/.ready\"\n"
+                ],
+                "env": [
+                  {
+                    "name": "DOTNET_CLI_TELEMETRY_OPTOUT",
+                    "value": "1"
+                  },
+                  {
+                    "name": "MSBUILDDISABLENODEREUSE",
+                    "value": "1"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "512Mi"
+                  },
+                  "limits": {
+                    "memory": "850Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": false
+                  },
+                  {
+                    "name": "source",
+                    "mountPath": "/source",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "volumes": [
+              {
+                "name": "shared",
+                "persistentVolumeClaim": {
+                  "claimName": "rag-shared-pvc"
+                }
+              },
+              {
+                "name": "source",
+                "configMap": {
+                  "name": "__SERVICE_SOURCE__"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "pdf-ingest-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "replicas": 1,
+        "progressDeadlineSeconds": 1500,
+        "strategy": {
+          "type": "Recreate"
+        },
+        "selector": {
+          "matchLabels": {
+            "app": "pdf-ingest-dotnet"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "pdf-ingest-dotnet"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "tolerations": [
+              {
+                "key": "node-role.kubernetes.io/control-plane",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              },
+              {
+                "key": "node-role.kubernetes.io/master",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              }
+            ],
+            "containers": [
+              {
+                "name": "pdf-ingest-dotnet",
+                "image": "mcr.microsoft.com/dotnet/aspnet:8.0",
+                "command": [
+                  "dotnet",
+                  "/shared/.ila-build/__BUILD__/pdf/App.dll"
+                ],
+                "env": [
+                  {
+                    "name": "ASPNETCORE_URLS",
+                    "value": "http://0.0.0.0:8080"
+                  },
+                  {
+                    "name": "DOTNET_gcServer",
+                    "value": "0"
+                  },
+                  {
+                    "name": "ILA_BOOKING_DIR",
+                    "value": "/booking"
+                  }
+                ],
+                "envFrom": [
+                  {
+                    "secretRef": {
+                      "name": "ila-internal"
+                    }
+                  },
+                  {
+                    "configMapRef": {
+                      "name": "ai-stack-config"
+                    }
+                  },
+                  {
+                    "secretRef": {
+                      "name": "ai-stack-secrets"
+                    }
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "96Mi"
+                  },
+                  "limits": {
+                    "memory": "256Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": false
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5,
+                  "failureThreshold": 120
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "name": "shared",
+                "persistentVolumeClaim": {
+                  "claimName": "rag-shared-pvc"
+                }
+              }
+            ],
+            "initContainers": [
+              {
+                "name": "wait-for-publish",
+                "image": "busybox:1.36",
+                "command": [
+                  "/bin/sh",
+                  "-ec",
+                  "until test -f /shared/.ila-build/__BUILD__/.ready; do sleep 3; done"
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "8Mi"
+                  },
+                  "limits": {
+                    "memory": "32Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "affinity": {
+              "podAntiAffinity": {
+                "preferredDuringSchedulingIgnoredDuringExecution": [
+                  {
+                    "weight": 100,
+                    "podAffinityTerm": {
+                      "labelSelector": {
+                        "matchLabels": {
+                          "app": "llama-server"
+                        }
+                      },
+                      "topologyKey": "kubernetes.io/hostname"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "pdf-ingest-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "selector": {
+          "app": "pdf-ingest-dotnet"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "restrict-pdf-ingest-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "app": "pdf-ingest-dotnet"
+          }
+        },
+        "policyTypes": [
+          "Ingress"
+        ],
+        "ingress": [
+          {
+            "from": [
+              {
+                "podSelector": {
+                  "matchLabels": {
+                    "app": "rag-frontend"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 8080
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "rbac-sso-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "replicas": 1,
+        "progressDeadlineSeconds": 1500,
+        "strategy": {
+          "type": "Recreate"
+        },
+        "selector": {
+          "matchLabels": {
+            "app": "rbac-sso-dotnet"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "rbac-sso-dotnet"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "tolerations": [
+              {
+                "key": "node-role.kubernetes.io/control-plane",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              },
+              {
+                "key": "node-role.kubernetes.io/master",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              }
+            ],
+            "containers": [
+              {
+                "name": "rbac-sso-dotnet",
+                "image": "mcr.microsoft.com/dotnet/aspnet:8.0",
+                "command": [
+                  "dotnet",
+                  "/shared/.ila-build/__BUILD__/rbac/App.dll"
+                ],
+                "env": [
+                  {
+                    "name": "ASPNETCORE_URLS",
+                    "value": "http://0.0.0.0:8080"
+                  },
+                  {
+                    "name": "DOTNET_gcServer",
+                    "value": "0"
+                  },
+                  {
+                    "name": "ILA_BOOKING_DIR",
+                    "value": "/booking"
+                  }
+                ],
+                "envFrom": [
+                  {
+                    "secretRef": {
+                      "name": "ila-internal"
+                    }
+                  },
+                  {
+                    "configMapRef": {
+                      "name": "ai-stack-config"
+                    }
+                  },
+                  {
+                    "secretRef": {
+                      "name": "ai-stack-secrets"
+                    }
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "memory": "160Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": true
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5,
+                  "failureThreshold": 120
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "name": "shared",
+                "persistentVolumeClaim": {
+                  "claimName": "rag-shared-pvc"
+                }
+              }
+            ],
+            "initContainers": [
+              {
+                "name": "wait-for-publish",
+                "image": "busybox:1.36",
+                "command": [
+                  "/bin/sh",
+                  "-ec",
+                  "until test -f /shared/.ila-build/__BUILD__/.ready; do sleep 3; done"
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "8Mi"
+                  },
+                  "limits": {
+                    "memory": "32Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "affinity": {
+              "podAntiAffinity": {
+                "preferredDuringSchedulingIgnoredDuringExecution": [
+                  {
+                    "weight": 100,
+                    "podAffinityTerm": {
+                      "labelSelector": {
+                        "matchLabels": {
+                          "app": "llama-server"
+                        }
+                      },
+                      "topologyKey": "kubernetes.io/hostname"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "rbac-sso-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "selector": {
+          "app": "rbac-sso-dotnet"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "restrict-rbac-sso-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "app": "rbac-sso-dotnet"
+          }
+        },
+        "policyTypes": [
+          "Ingress"
+        ],
+        "ingress": [
+          {
+            "from": [
+              {
+                "podSelector": {
+                  "matchLabels": {
+                    "app": "rag-frontend"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 8080
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "ila-booking-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "replicas": 1,
+        "progressDeadlineSeconds": 1500,
+        "strategy": {
+          "type": "Recreate"
+        },
+        "selector": {
+          "matchLabels": {
+            "app": "ila-booking-dotnet"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "ila-booking-dotnet"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "tolerations": [
+              {
+                "key": "node-role.kubernetes.io/control-plane",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              },
+              {
+                "key": "node-role.kubernetes.io/master",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              }
+            ],
+            "containers": [
+              {
+                "name": "ila-booking-dotnet",
+                "image": "mcr.microsoft.com/dotnet/aspnet:8.0",
+                "command": [
+                  "dotnet",
+                  "/shared/.ila-build/__BUILD__/booking/App.dll"
+                ],
+                "env": [
+                  {
+                    "name": "ASPNETCORE_URLS",
+                    "value": "http://0.0.0.0:8080"
+                  },
+                  {
+                    "name": "DOTNET_gcServer",
+                    "value": "0"
+                  },
+                  {
+                    "name": "ILA_BOOKING_DIR",
+                    "value": "/booking"
+                  }
+                ],
+                "envFrom": [
+                  {
+                    "secretRef": {
+                      "name": "ila-internal"
+                    }
+                  },
+                  {
+                    "configMapRef": {
+                      "name": "ila-ops-config"
+                    }
+                  },
+                  {
+                    "secretRef": {
+                      "name": "ila-google-oauth"
+                    }
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "96Mi"
+                  },
+                  "limits": {
+                    "memory": "256Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "calendar",
+                    "mountPath": "/booking",
+                    "readOnly": false
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5,
+                  "failureThreshold": 120
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "name": "shared",
+                "persistentVolumeClaim": {
+                  "claimName": "rag-shared-pvc"
+                }
+              },
+              {
+                "name": "calendar",
+                "persistentVolumeClaim": {
+                  "claimName": "ila-booking-pvc"
+                }
+              }
+            ],
+            "initContainers": [
+              {
+                "name": "wait-for-publish",
+                "image": "busybox:1.36",
+                "command": [
+                  "/bin/sh",
+                  "-ec",
+                  "until test -f /shared/.ila-build/__BUILD__/.ready; do sleep 3; done"
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "8Mi"
+                  },
+                  "limits": {
+                    "memory": "32Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": true
+                  }
+                ]
+              }
+            ],
+            "affinity": {
+              "podAntiAffinity": {
+                "preferredDuringSchedulingIgnoredDuringExecution": [
+                  {
+                    "weight": 100,
+                    "podAffinityTerm": {
+                      "labelSelector": {
+                        "matchLabels": {
+                          "app": "llama-server"
+                        }
+                      },
+                      "topologyKey": "kubernetes.io/hostname"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "ila-booking-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "selector": {
+          "app": "ila-booking-dotnet"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "restrict-ila-booking-dotnet",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "app": "ila-booking-dotnet"
+          }
+        },
+        "policyTypes": [
+          "Ingress"
+        ],
+        "ingress": [
+          {
+            "from": [
+              {
+                "podSelector": {
+                  "matchLabels": {
+                    "app": "rag-frontend"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 8080
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "doc-indexer-spring",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "replicas": 1,
+        "progressDeadlineSeconds": 1500,
+        "strategy": {
+          "type": "Recreate"
+        },
+        "selector": {
+          "matchLabels": {
+            "app": "doc-indexer-spring"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "doc-indexer-spring"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "tolerations": [
+              {
+                "key": "node-role.kubernetes.io/control-plane",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              },
+              {
+                "key": "node-role.kubernetes.io/master",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              }
+            ],
+            "containers": [
+              {
+                "name": "indexer",
+                "image": "eclipse-temurin:17-jdk-alpine",
+                "command": [
+                  "/bin/sh",
+                  "-ec",
+                  "\nmkdir -p /tmp/classes /tmp/source\n\ncp /source/IndexerApplication.java /tmp/source/\n\njavac -J-Xmx96m --add-modules jdk.httpserver \\\n    -d /tmp/classes /tmp/source/IndexerApplication.java\n\nexec java --add-modules jdk.httpserver \\\n    -Xms16m -Xmx64m -XX:+UseSerialGC \\\n    -cp /tmp/classes com.brighton.indexer.IndexerApplication\n"
+                ],
+                "envFrom": [
+                  {
+                    "configMapRef": {
+                      "name": "ai-stack-config"
+                    }
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "64Mi"
+                  },
+                  "limits": {
+                    "memory": "192Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "source",
+                    "mountPath": "/source",
+                    "readOnly": true
+                  },
+                  {
+                    "name": "shared",
+                    "mountPath": "/shared",
+                    "readOnly": false
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5,
+                  "failureThreshold": 120
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "name": "source",
+                "configMap": {
+                  "name": "__SERVICE_SOURCE__"
+                }
+              },
+              {
+                "name": "shared",
+                "persistentVolumeClaim": {
+                  "claimName": "rag-shared-pvc"
+                }
+              }
+            ],
+            "affinity": {
+              "podAntiAffinity": {
+                "preferredDuringSchedulingIgnoredDuringExecution": [
+                  {
+                    "weight": 100,
+                    "podAffinityTerm": {
+                      "labelSelector": {
+                        "matchLabels": {
+                          "app": "llama-server"
+                        }
+                      },
+                      "topologyKey": "kubernetes.io/hostname"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "doc-indexer-spring",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "selector": {
+          "app": "doc-indexer-spring"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "restrict-doc-indexer-spring",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "app": "doc-indexer-spring"
+          }
+        },
+        "policyTypes": [
+          "Ingress"
+        ],
+        "ingress": [
+          {
+            "from": [
+              {
+                "podSelector": {
+                  "matchLabels": {
+                    "app": "rag-frontend"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 8080
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "searxng",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "replicas": 1,
+        "progressDeadlineSeconds": 1500,
+        "strategy": {
+          "type": "Recreate"
+        },
+        "selector": {
+          "matchLabels": {
+            "app": "searxng"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "searxng"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "tolerations": [
+              {
+                "key": "node-role.kubernetes.io/control-plane",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              },
+              {
+                "key": "node-role.kubernetes.io/master",
+                "operator": "Exists",
+                "effect": "NoSchedule"
+              }
+            ],
+            "containers": [
+              {
+                "name": "searxng",
+                "image": "searxng/searxng:latest",
+                "env": [
+                  {
+                    "name": "FORCE_OWNERSHIP",
+                    "value": "false"
+                  },
+                  {
+                    "name": "GRANIAN_WORKERS",
+                    "value": "1"
+                  }
+                ],
+                "resources": {
+                  "requests": {
+                    "cpu": "50m",
+                    "memory": "128Mi"
+                  },
+                  "limits": {
+                    "memory": "512Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "settings",
+                    "mountPath": "/etc/searxng/settings.yml",
+                    "subPath": "settings.yml",
+                    "readOnly": true
+                  }
+                ],
+                "ports": [
+                  {
+                    "containerPort": 8080
+                  }
+                ],
+                "startupProbe": {
+                  "httpGet": {
+                    "path": "/",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5,
+                  "failureThreshold": 120
+                },
+                "readinessProbe": {
+                  "httpGet": {
+                    "path": "/",
+                    "port": 8080
+                  },
+                  "periodSeconds": 5
+                }
+              }
+            ],
+            "volumes": [
+              {
+                "name": "settings",
+                "secret": {
+                  "secretName": "ila-searxng-config"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "searxng",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "selector": {
+          "app": "searxng"
+        },
+        "ports": [
+          {
+            "port": 8080,
+            "targetPort": 8080
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "restrict-searxng",
+        "namespace": "ai-stack"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "app": "searxng"
+          }
+        },
+        "policyTypes": [
+          "Ingress"
+        ],
+        "ingress": [
+          {
+            "from": [
+              {
+                "podSelector": {
+                  "matchLabels": {
+                    "app": "rag-frontend"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 8080
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
