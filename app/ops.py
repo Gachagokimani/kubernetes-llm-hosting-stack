@@ -191,7 +191,7 @@ def verify(data:Verify,request:Request):
 
 @router.get("/api/admin/me")
 def me(_:str=Depends(owner)):
-    return {"authenticated":True}
+    return {"authenticated":True,"role":"owner"}
 
 @router.post("/api/admin/logout")
 def logout(_:str=Depends(owner)):

@@ -108,3 +108,30 @@ document.addEventListener("DOMContentLoaded",()=>{
   const editor=B("profile-editor");if(editor&&r.ok)editor.querySelector(".ila-editor")?.removeAttribute("hidden");
  }).catch(()=>{});
 });
+
+
+/* ILA_OWNER_VISIBILITY */
+window.addEventListener("pageshow", async () => {
+    const editor = document.getElementById("profile-editor");
+    if (!editor) return;
+
+    editor.hidden = true;
+
+    try {
+        const response = await fetch("/api/admin/me", {
+            cache: "no-store",
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) return;
+
+        const identity = await response.json();
+
+        if (identity.authenticated === true && identity.role === "owner") {
+            editor.hidden = false;
+            editor.querySelector(".ila-editor")?.removeAttribute("hidden");
+        }
+    } catch {
+        editor.hidden = true;
+    }
+});

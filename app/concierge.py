@@ -164,3 +164,48 @@ def portfolio(q, p, previous=""):
         ),
         [r["id"] for r in hits]
     )
+
+
+# ILA_MARKETING_ALIASES
+_ila_original_portfolio = portfolio
+
+def portfolio(query, p, *args, **kwargs):
+    import re
+
+    def norm(value):
+        return re.sub(r"[^a-z0-9]", "", str(value).lower())
+
+    q = norm(query)
+
+    groups = (
+        ("howam",),
+        ("journeypalette", "journeypalleten", "journeypallette")
+    )
+
+    aliases = [
+        alias
+        for group in groups
+        if any(name in q for name in group)
+        for alias in group
+    ]
+
+    if aliases:
+        records = [
+            r for r in p["records"]
+            if r["category"] == "experience"
+            and any(
+                name in norm(r["id"] + " " + r["topic"])
+                for name in aliases
+            )
+        ]
+
+        if records:
+            return (
+                "\n\n".join(
+                    r["topic"] + "\n" + r["content"]
+                    for r in records
+                ),
+                [r["id"] for r in records]
+            )
+
+    return _ila_original_portfolio(query, p, *args, **kwargs)

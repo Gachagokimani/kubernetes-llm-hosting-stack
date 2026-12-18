@@ -104,3 +104,62 @@ def approve(record, revision):
         write(p)
 
         return p
+
+# ILA_CAREER_RESTORE_2026
+
+import re as _ila_career_re
+
+_ILA_CAREER_RECORDS = [{'id': 'howam-productions', 'category': 'experience', 'topic': 'Howam Productions — Social Media Manager (Jun 2024 – Oct 2024)', 'content': "At Howam Productions, Brighton managed social media channels and developed social media content to support the brand's communication and online presence."}, {'id': 'journeypalette', 'category': 'experience', 'topic': 'JourneyPalette — Content Marketing (May 2024 – Aug 2024)', 'content': 'At JourneyPalette, Brighton wrote travel-focused blog posts and created content for digital marketing, including editorial content on slow travel and volunteer appreciation.'}]
+
+def _ila_career_normalize(value):
+    return _ila_career_re.sub(
+        r"[^a-z0-9]", "", str(value).lower()
+    )
+
+def _ila_merge_career(document):
+    existing = document["records"]
+    additions = []
+
+    for record in _ILA_CAREER_RECORDS:
+        aliases = (
+            ("howam",)
+            if record["id"] == "howam-productions"
+            else ("journeypalette", "journeypallette", "journeypalleten")
+        )
+
+        if any(
+            item["category"] == "experience"
+            and any(
+                alias in _ila_career_normalize(
+                    item["id"] + " " + item["topic"]
+                )
+                for alias in aliases
+            )
+            for item in existing
+        ):
+            continue
+
+        if any(item["id"] == record["id"] for item in existing):
+            raise ValueError("Conflicting career record ID: " + record["id"])
+
+        additions.append(dict(record))
+
+    if not additions:
+        return document, False
+
+    return {
+        **document,
+        "records": [*existing, *additions],
+        "revision": document["revision"] + 1
+    }, True
+
+_ila_previous_read = read_unlocked
+
+def read_unlocked():
+    current = _ila_previous_read()
+    updated, changed = _ila_merge_career(current)
+
+    if changed:
+        write(updated)
+
+    return updated

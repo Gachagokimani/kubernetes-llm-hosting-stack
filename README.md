@@ -1,6 +1,6 @@
 # ILA — lean Kubernetes deployment
 
-Run bash deploy-ila.sh from Killercoda.
+Run ./bootstrap.sh from Killercoda.
 
 UI NodePort: 30882.
 

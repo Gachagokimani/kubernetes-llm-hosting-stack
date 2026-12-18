@@ -1,5 +1,5 @@
 {
-  "revision": 1,
+  "revision": 2,
   "name": "Brighton Kimani",
   "contacts": {
     "location": "Nairobi, Kenya",
@@ -128,6 +128,18 @@
       "category": "security",
       "topic": "ILA access control",
       "content": "Owner-approved profile edits require a separate administrator token stored in a Kubernetes Secret. llama.cpp is exposed only inside the cluster."
+    },
+    {
+      "id": "howam-productions",
+      "category": "experience",
+      "topic": "Howam Productions — Social Media Manager (Jun 2024 – Oct 2024)",
+      "content": "At Howam Productions, Brighton managed social media channels and developed social media content to support the brand's communication and online presence."
+    },
+    {
+      "id": "journeypalette",
+      "category": "experience",
+      "topic": "JourneyPalette — Content Marketing (May 2024 – Aug 2024)",
+      "content": "At JourneyPalette, Brighton wrote travel-focused blog posts and created content for digital marketing, including editorial content on slow travel and volunteer appreciation."
     }
   ]
 }

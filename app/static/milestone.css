@@ -6,3 +6,5 @@
 #book-session{scroll-margin-top:24px;margin-top:24px}#book-session .booking-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}#book-session input{display:block;width:100%;padding:10px;border-radius:8px;background:#10271f;color:#f1f5f9;border:1px solid #56796a;margin:5px 0 12px}
 #slots,#future-dates{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.slot,.future-date{background:#24483e;color:#e5f5eb;border:1px solid #638a77;padding:9px 11px;border-radius:8px;cursor:pointer}.slot.available{background:#daf0e0;color:#174f3b;border-color:#9bcbb0}.slot.occupied{background:#583d39;color:#e6c6c0;border-color:#85554f}.slot.past,.slot.unavailable{background:#323c38;color:#aeb9b2}.slot[aria-pressed=true]{outline:3px solid #e9bd73}.slot:disabled,.btn-primary:disabled{opacity:.65;cursor:not-allowed}.booking-actions{margin:12px 0}#booking-status{margin:12px 0;white-space:pre-wrap}#calendar-load{margin-top:5px}.ila-admin-link{display:inline-block;text-decoration:none}.ila-editor[hidden]{display:none!important}
 @media(max-width:700px){#book-session .booking-grid{grid-template-columns:1fr}}
+
+#profile-editor[hidden] { display: none !important; }
